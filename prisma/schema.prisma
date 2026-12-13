@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Papel {
+  RECEPCAO
+  MEDICO
+}
+
+enum Prioridade {
+  NORMAL
+  PRIORITARIO
+}
+
+enum StatusPaciente {
+  AGUARDANDO
+  CHAMADO
+}
+
+model Usuario {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  papel     Papel
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+  sessoes   Sessao[]
+  lancados  Paciente[] @relation("LancadoPor")
+  chamados  Paciente[] @relation("ChamadoPor")
+}
+
+model Sessao {
+  id        String   @id @default(cuid())
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  expiraEm  DateTime
+  revogada  Boolean  @default(false)
+  criadoEm  DateTime @default(now())
+
+  @@index([usuarioId])
+}
+
+model Paciente {
+  id           String         @id @default(cuid())
+  nome         String         @db.VarChar(80)
+  prioridade   Prioridade
+  status       StatusPaciente @default(AGUARDANDO)
+  posicao      Float          @default(0)
+  criadoEm     DateTime       @default(now())
+  chamadoEm    DateTime?
+  lancadoPorId String
+  lancadoPor   Usuario        @relation("LancadoPor", fields: [lancadoPorId], references: [id])
+  chamadoPorId String?
+  chamadoPor   Usuario?       @relation("ChamadoPor", fields: [chamadoPorId], references: [id])
+
+  @@index([status, posicao])
+  @@index([chamadoEm])
+}
